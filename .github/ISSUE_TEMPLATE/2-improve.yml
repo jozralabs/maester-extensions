@@ -1,0 +1,24 @@
+name: Improve an extension
+description: A new check, a service it doesn't recognize, or better advice.
+labels: [enhancement]
+body:
+  - type: input
+    id: extension
+    attributes:
+      label: Extension
+      placeholder: Tenant lookup
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What should it do?
+      description: For a service, add the host or DNS record that identifies it.
+    validations:
+      required: true
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Your help
+      options:
+        - label: I'd like to make this change

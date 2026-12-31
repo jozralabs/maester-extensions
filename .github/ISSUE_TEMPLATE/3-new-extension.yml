@@ -1,0 +1,26 @@
+name: Propose a new extension
+description: Agree on the idea before you build it.
+labels: [new extension]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What does it do, and who is it for?
+    validations:
+      required: true
+  - type: textarea
+    id: permissions
+    attributes:
+      label: What does it need?
+      description: The permissions and Microsoft Graph scopes, and any address it connects to. The [guide](https://github.com/jozralabs/maester-extensions/blob/main/packages/api/GUIDE.md) lists them.
+      placeholder: |
+        tenants, results
+        Graph: User.Read.All
+    validations:
+      required: true
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Your help
+      options:
+        - label: I'd like to build it

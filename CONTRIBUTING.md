@@ -15,7 +15,7 @@ never says whether a person's account exists.
 
 ## Make a new extension
 
-1. Open an issue first, so we can agree that it fits.
+1. [Propose it](https://github.com/jozralabs/maester-extensions/issues/new?template=3-new-extension.yml) first, so we can agree that it fits.
 2. Copy `extensions/tenant-lookup` to `extensions/your-extension` and change its `package.json`. `name` must match the folder.
 3. Ask for as few `permissions` as you can. [The guide](packages/api/GUIDE.md) lists them.
 
@@ -32,8 +32,16 @@ npm run build
 - Put text from a lookup on the page as text, never as HTML.
 - Ask in the issue before you add a package or a permission.
 
+## What happens next
+
+1. The checks run once we approve them for a new contributor. The pull request has to build and pass its tests.
+2. Maester reviews the code, what it asks for and how it looks. A change to what an extension may do takes longest.
+3. We merge it as one commit. It reaches people as [the README](README.md#how-an-extension-reaches-people) says.
+
+Be kind and assume good intent, in issues and in reviews. We remove comments that aren't.
+
 By contributing, you agree that your work is under the [MIT license](LICENSE).
 
 ## Report a security problem
 
-Use **Report a vulnerability** on this repository's **Security** tab, not an issue.
+[SECURITY.md](SECURITY.md) says how. Please don't open an issue for it.

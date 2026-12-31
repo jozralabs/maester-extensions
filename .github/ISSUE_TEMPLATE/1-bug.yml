@@ -1,0 +1,39 @@
+name: Something is wrong
+description: An extension shows a wrong result, or doesn't work.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Issues are public. Leave out tenant names, people and test results that aren't public.
+  - type: input
+    id: extension
+    attributes:
+      label: Extension and version
+      description: The extension's details in Maester Pro show its version.
+      placeholder: Tenant lookup 1.0.0
+    validations:
+      required: true
+  - type: input
+    id: maester
+    attributes:
+      label: Maester Pro version and system
+      placeholder: Maester Pro 0.1.0 on Windows 11
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened, and what you expected
+      description: For a wrong lookup, add the domain.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it
+      placeholder: |
+        1. Open …
+        2. Type …
+        3. Select …
+    validations:
+      required: true
