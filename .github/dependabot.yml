@@ -14,3 +14,7 @@ updates:
     groups:
       npm:
         patterns: ["*"]
+    # A new major version is moved to by hand: TypeScript with the source, and Node's types with the Node version we use.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
