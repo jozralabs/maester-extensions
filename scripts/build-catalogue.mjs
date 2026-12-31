@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 // Builds the Maester Store's catalogue from what this repository just built: every extensions/{name}/{name}.maesterext, its
 // SHA-256 and what its package.json asks for. Writes site/catalogue.json (unsigned) and copies each file to site/extensions/.
-// Signing is a separate step (sign-catalogue.mjs) that runs only in the protected store-prod environment.
+// It is signed and published from Maester's own protected release pipeline, not from this repository.
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
 const SITE = path.join(ROOT, 'site')
-// Long enough to ride out a missed refresh (the workflow signs again every month), short enough that an old catalogue
+// Long enough to ride out a quiet month or two, short enough that an old catalogue
 // can't be served for ever.
 const LASTS_DAYS = 90
 const revoked = JSON.parse(fs.readFileSync(path.join(ROOT, 'revoked.json'), 'utf8'))
