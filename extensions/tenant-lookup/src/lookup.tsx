@@ -2,6 +2,7 @@ import { tenants, type MaesterTenant } from '@maester/api'
 import { useEffect, useRef, useState } from 'react'
 import { start } from './dns.ts'
 import { find, findShort, inTurn, type Found } from './find.ts'
+import { Icon } from './icons.tsx'
 import { parseAll, type Asked } from './input.ts'
 import { Result, Save } from './result.tsx'
 import { Table } from './table.tsx'
@@ -11,7 +12,7 @@ const MOST = 100
 const AT_ONCE = 4
 
 /** One result, or a table of them. A row opened from a table keeps the table to go back to. */
-type View = { kind: 'one'; found: Found; busy: boolean; back?: View } | { kind: 'many'; rows: Found[]; busy: boolean }
+type View = { kind: 'one'; found: Found; busy: boolean; turn: number; back?: View } | { kind: 'many'; rows: Found[]; busy: boolean }
 
 export default function Lookup() {
   const [text, setText] = useState('')
@@ -30,10 +31,10 @@ export default function Lookup() {
   async function one(asked: Asked, back?: View) {
     const mineNow = ++turn.current
     start()
-    setView({ kind: 'one', found: { asked, tenant: null, domain: asked.kind === 'id' ? null : asked.value }, busy: true, back })
+    setView({ kind: 'one', found: { asked, tenant: null, domain: asked.kind === 'id' ? null : asked.value }, busy: true, turn: mineNow, back })
     window.scrollTo(0, 0)
-    const found = await find(asked, (step) => turn.current === mineNow && setView({ kind: 'one', found: step, busy: true, back }))
-    if (turn.current === mineNow) setView({ kind: 'one', found, busy: false, back })
+    const found = await find(asked, (step) => turn.current === mineNow && setView({ kind: 'one', found: step, busy: true, turn: mineNow, back }))
+    if (turn.current === mineNow) setView({ kind: 'one', found, busy: false, turn: mineNow, back })
   }
 
   /** `before` is a list the person left before it was done: only its open rows are looked up. */
@@ -76,6 +77,7 @@ export default function Lookup() {
       <div role="search">
         <label htmlFor="value">Domain, sign-in name, tenant ID or Azure subscription ID</label>
         <div className="search">
+          <Icon name="search" />
           <textarea
             id="value"
             rows={1}
@@ -122,7 +124,7 @@ export default function Lookup() {
         </button>
       ) : null}
       {view?.kind === 'one' ? (
-        <Result key={view.found.asked.signInName ?? view.found.asked.value} found={view.found} busy={view.busy} mine={mine} onLookUp={(asked) => open(asked, view)} />
+        <Result key={view.turn} found={view.found} busy={view.busy} mine={mine} onLookUp={(asked) => open(asked, view)} />
       ) : null}
       {view?.kind === 'many' ? (
         <section aria-busy={view.busy}>

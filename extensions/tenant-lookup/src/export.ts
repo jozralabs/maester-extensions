@@ -1,5 +1,5 @@
 import type { Check } from './mail.ts'
-import { cloudName, regionName, signIn, type Found } from './find.ts'
+import { adminCenter, cloudName, regionName, signIn, type Found } from './find.ts'
 
 export const STATUS = { good: 'Good', warning: 'Improve', bad: 'Fix', info: 'For information', unknown: 'No answer' }
 
@@ -15,19 +15,23 @@ export function facts(found: Found): [label: string, value: string][] {
           ['Tenant domain', workloads?.initialDomain],
           ['Cloud', cloudName(tenant.cloud)],
           ['Region', regionName(tenant.region)],
+          ['Administrator', tenant.unmanaged ? 'None (unmanaged tenant)' : null],
           ['Sign-in', signIn(tenant)],
           ['Seamless single sign-on', yesNo(tenant.seamlessSso, 'On', 'Off')],
           ['Certificate sign-in', asked.signInName ? yesNo(found.certificateSignIn, `Offered to ${asked.signInName}`, `Not offered to ${asked.signInName}`) : null],
           ['Cloud sync', yesNo(workloads?.cloudSync, 'Set up', 'Not set up')],
           ['Defender for Identity', yesNo(workloads?.defenderForIdentity, 'Set up', 'Not set up')],
-          ['SharePoint', workloads?.sharePoint],
+          ['SharePoint', workloads?.sharePoint || null],
+          ['SharePoint admin center', workloads?.sharePoint ? adminCenter(workloads.sharePoint) : null],
         ]
       : []
   rows.push(
+    ['Teams', yesNo(report?.teams && report.teams.length > 0, 'Its DNS records point to Teams', 'No DNS records point to Teams')],
+    ['Intune', report?.intune?.length ? 'Its old enrollment record is still in DNS' : null],
     ['Mail', report?.mail ?? summary?.mail],
     ['Exchange Online', yesNo(report?.exchangeOnline, `Accepts mail for ${domain}`, `Doesn't accept mail for ${domain}`)],
     ['DNS host', report?.dnsHost],
-    ['Services verified in DNS', report?.services.join(', ')],
+    ['Apps used (from DNS records)', report?.services.join(', ')],
   )
   return rows.filter((row): row is [string, string] => !!row[1])
 }
@@ -68,9 +72,12 @@ export function markdown(found: Found): string {
   if (none) out.push(plain(none), '')
   const rows = facts(found)
   if (rows.length > 0) out.push('| | |', '| --- | --- |', ...rows.map(([label, value]) => `| ${label} | ${plain(value)} |`), '')
-  const checks = checksOf(found)
-  if (checks.length > 0) {
-    out.push(`## Checks of ${found.domain}`, '')
+  for (const [title, checks] of [
+    ['AD FS server', found.adfs ?? []],
+    [`Checks of ${found.domain}`, checksOf(found)],
+  ] as const) {
+    if (checks.length === 0) continue
+    out.push(`## ${title}`, '')
     for (const check of checks) {
       out.push(`### ${check.title}: ${STATUS[check.status]}`, '', plain(check.summary), '')
       if (check.advice) out.push(`**What to do:** ${plain(check.advice)}`, '')
@@ -112,7 +119,7 @@ export const csv = (all: Found[]) => `${[COLUMNS, ...all.map(rowOf)].map((row) =
 export function json(all: Found[]): string {
   const items = all.map((found) => {
     const { logoUrl: _logo, bannerUrl: _banner, ...tenant } = found.tenant ?? {}
-    return { lookedUp: found.asked.signInName ?? found.asked.value, tenant: found.tenant ? tenant : null, domain: found.domain, workloads: found.workloads, certificateSignIn: found.certificateSignIn, dns: found.report ?? found.summary }
+    return { lookedUp: found.asked.signInName ?? found.asked.value, tenant: found.tenant ? tenant : null, domain: found.domain, workloads: found.workloads, certificateSignIn: found.certificateSignIn, adfs: found.adfs, dns: found.report ?? found.summary }
   })
   return `${JSON.stringify(items.length === 1 ? items[0] : items, null, 2)}\n`
 }

@@ -91,6 +91,7 @@ build: every dropdown in Maester is the custom one. Build your own controls, cha
 | `graph.write: true` | `graph.post()`, `.put()`, `.patch()`, `.delete()` | High | Changes, each confirmed by the person |
 | `send:api.example.com` | `send(url, …)` | High | A GET or POST request to that host |
 | `send` | `send(url, …)` | High | The same to any host, each allowed by the person the first time |
+| None | `app.openLink(url)` | | An https link in the person's browser, when they select it |
 
 An extension takes the tier of its riskiest permission. The tier shows on the Extensions page and the approval screen.
 Methods return promises; a refusal rejects with an `Error` whose `message` you can show.
@@ -123,6 +124,15 @@ that is only known later, such as one the person types, ask for `send`: the firs
 it, and the call waits for the answer. A no rejects the call with an error to show. What the person allowed is listed on the
 extension's details, with **Take back**.
 
+**Links.** `await app.openLink(url)` opens an `https` page in the person's browser. Call it from the click or key press itself: one click
+opens one link, and a call without a click is refused. `microsoft.com`, its subdomains and `aka.ms` open at once. For any
+other site, and for a Microsoft sign-in page, Maester Pro first shows the person the whole address; after a yes, that address opens
+without asking until the extension is closed. It resolves to `true`, or to `false` when the person says no. An `<a href>` in the page doesn't open by itself.
+
+```jsx
+<a href={url} onClick={(event) => { event.preventDefault(); app.openLink(url).catch(show) }}>What is AD FS?</a>
+```
+
 **Every tenant.** `runs`, `latestResults`, `snapshots`, `backups.list`, `backups.changes` and Graph reads (a GET, or a `$batch` of
 GETs) take `{ tenants: 'all' }`: every tenant the extension may use, four at a time, as one row per tenant,
 `{tenantId, tenantName, state, result, missing, error}`. `state` is `ok`, `needsApproval` (with the `missing` Graph permissions),
@@ -146,7 +156,7 @@ const notes = await store.query('select * from notes where tenant = $tenant', { 
 so it stays in Maester Pro's Backups page.
 
 **Looking up a tenant.** `lookup.details(domainOrId)` is what Maester Pro finds when a tenant is added: `state`, name, logo, cloud, region
-and how the domain signs in, with the address of its federation server. It takes a domain, a tenant ID or an Azure subscription ID.
+and how the domain signs in, with the address of its federation server, and whether the tenant is `unmanaged` (nobody is its administrator). It takes a domain, a tenant ID or an Azure subscription ID.
 `lookup.tenant(domainOrId)` says whether a domain or tenant ID is an Entra tenant, with its ID, cloud and
 region. `lookup.realm(email)` says how a domain signs in (Managed or Federated), its brand name and federation server.
 `lookup.domains(domain)` lists the domains of the same tenant that Exchange Online names, which is usually only the one you
@@ -171,7 +181,7 @@ Maester Pro sets the app's colours on `<html>` as `--maester-ink`, `-ink-2`, `-i
 
 An extension runs in a frame with an origin of its own. These don't work, whatever its permissions:
 
-- network requests of any kind (`fetch`, WebSocket, WebRTC, images or scripts from elsewhere), links, forms and pop-ups (a `<form>` can't submit: use a button and a key handler);
+- network requests of any kind (`fetch`, WebSocket, WebRTC, images or scripts from elsewhere), links (use `app.openLink`), forms and pop-ups (a `<form>` can't submit: use a button and a key handler);
 - reading the app's page, cookies, `localStorage`, workers and frames inside it;
 - inline scripts and `eval`: the build puts every script in a file;
 - `<script type="module">` and web fonts from files, which a browser won't load in such a frame. The build makes classic

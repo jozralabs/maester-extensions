@@ -176,6 +176,8 @@ export interface TenantDetails {
   /** The sign-in page's background color. */
   color?: string | null
   seamlessSso?: boolean | null
+  /** Nobody is its administrator: Microsoft made the tenant when someone signed up with a work email. */
+  unmanaged?: boolean | null
   /** The Azure subscription whose ID was asked for. */
   subscriptionId?: string | null
 }
@@ -207,10 +209,16 @@ export interface DnsAnswer {
 /** Permission: dns. Asks Cloudflare's public DNS, or Google's. The person allows it the first time. */
 export declare const dns: { query(questions: DnsQuestion[]): Promise<DnsAnswer[]> }
 
-/** Permission: tenants. */
 export declare const app: {
+  /** Permission: tenants. */
   addTenant(domainOrTenantId: string): Promise<void>
+  /** Permission: tenants. */
   openTenant(id: string): Promise<void>
+  /**
+   * Opens an https link in the person's browser. Call it when they select something. microsoft.com and aka.ms open at once; for
+   * any other site Maester Pro shows the address and asks first. Resolves to false when the person says no.
+   */
+  openLink(url: string): Promise<boolean>
 }
 
 /** Permission: lookup. Public Microsoft endpoints that say what a tenant is; no sign-in is used. 300 lookups a minute, and 10 about an account. */

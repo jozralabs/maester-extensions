@@ -8,12 +8,16 @@ export interface World {
   tenants?: Record<string, Partial<TenantDetails>>
   refuseDns?: string
   asked?: DnsQuestion[][]
+  /** What a website answers, by address. One that isn't there can't be reached. */
+  web?: Record<string, { status?: number; body?: string }>
+  sent?: string[]
 }
 
 export function maester(world: World) {
   const zone = world.zone ?? {}
   const names = new Set(Object.keys(zone).map((key) => key.split(' ')[0]))
   world.asked = []
+  world.sent = []
   const query = async (questions: DnsQuestion[]): Promise<DnsAnswer[]> => {
     world.asked!.push(questions)
     if (world.refuseDns) throw new Error(world.refuseDns)
@@ -34,6 +38,12 @@ export function maester(world: World) {
   const details = async (value: string) => ({ state: 'notFound', ...world.tenants?.[value] })
   ;(globalThis as Record<string, unknown>).maester = {
     dns: { query },
+    send: async (url: string) => {
+      world.sent!.push(url)
+      const answer = world.web?.[url]
+      if (!answer) throw new Error("The website didn't answer.")
+      return { status: 200, body: '', ...answer }
+    },
     lookup: {
       details,
       tenant: async (value: string) => ({ found: !!world.tenants?.[value], tenantId: world.tenants?.[value]?.tenantId }),

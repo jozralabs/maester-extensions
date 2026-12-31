@@ -184,15 +184,31 @@ export function tlsReports(answer: DnsAnswer): Check {
     : { ...base, status: 'info', summary: "Nobody is told when mail can't be delivered encrypted." }
 }
 
+export interface BrandLogo {
+  /** Where the logo is; null when the record names none that mail apps would take. */
+  address: string | null
+  certificate: boolean
+}
+
+/** What the domain's BIMI record names; null when it has none. */
+export function brandLogo(answer: DnsAnswer): BrandLogo | null {
+  const record = answer.records.find(({ value }) => /^v=BIMI1/i.test(value))
+  if (!record) return null
+  const { l, a } = tags(record.value)
+  return { address: l && /^https:\/\//i.test(l) && URL.canParse(l) ? l : null, certificate: !!a }
+}
+
 export function bimi(answer: DnsAnswer): Check {
   const base = { id: 'bimi', title: 'Brand logo (BIMI)', records: starting(answer, 'v=BIMI1') }
   if (unread(answer)) return unknown(base.id, base.title)
   if (base.records.length === 0) return { ...base, status: 'info', summary: "Not used. Mail apps don't show the organization's logo." }
-  const certificate = tags(answer.records.find(({ value }) => /^v=BIMI1/i.test(value))!.value).a
+  const logo = brandLogo(answer)!
+  // An empty l= says on purpose that there is no logo.
+  if (!logo.address) return { ...base, status: 'info', summary: "The record names no logo, so mail apps don't show one." }
   return {
     ...base,
     status: 'good',
-    summary: certificate ? "Mail apps can show the organization's logo, with a certificate for it." : "Mail apps can show the organization's logo. It has no certificate, which some of them ask for.",
+    summary: logo.certificate ? "Mail apps can show the organization's logo, with a certificate for it." : "Mail apps can show the organization's logo. It has no certificate, which some of them ask for.",
   }
 }
 

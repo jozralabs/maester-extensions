@@ -15,7 +15,7 @@ const revoked = JSON.parse(fs.readFileSync(path.join(ROOT, 'revoked.json'), 'utf
 
 // Maester Pro's own tiers (PluginPermissions.Risk): changing a tenant or sending data off the computer is high.
 function risk(permissions) {
-  return permissions.some((p) => p === 'graph.write' || p.startsWith('send:') || (p.startsWith('graph:') && !p.split('.').some((part) => part === 'Read' || part === 'ReadBasic')))
+  return permissions.some((p) => p === 'graph.write' || p === 'dns' || p === 'send' || p.startsWith('send:') || (p.startsWith('graph:') && !p.split('.').some((part) => part === 'Read' || part === 'ReadBasic')))
     ? 'high'
     : 'low'
 }

@@ -2,6 +2,7 @@ import { graph, lookup, type TenantDetails } from '@maester/api'
 import { ask, missing, unread } from './dns.ts'
 import { reportOn, summarize, type DomainReport, type DomainSummary } from './domain.ts'
 import type { Asked } from './input.ts'
+import type { Check } from './mail.ts'
 import { federationService } from './services.ts'
 
 export type { TenantDetails }
@@ -28,7 +29,8 @@ export const regionName = (region: string | null | undefined) => (region ? (REGI
 /** What the tenant's own .onmicrosoft.com name leads to. */
 export interface Workloads {
   initialDomain: string | null
-  sharePoint: string | null
+  /** false: it has none. null: can't be told. */
+  sharePoint: string | false | null
   /** null: can't be told. */
   defenderForIdentity: boolean | null
   cloudSync: boolean | null
@@ -61,11 +63,13 @@ export async function workloads(tenant: TenantDetails, domain: string | null, se
     const name = initial.slice(0, -'.onmicrosoft.com'.length)
     const [defender, sharePoint] = await Promise.all([ask(`${name}.atp.azure.com`, 'A'), ask(`${name}.sharepoint.com`, 'A')]).catch(() => [null, null])
     found.defenderForIdentity = unread(defender) ? null : !missing(defender)
-    found.sharePoint = sharePoint?.status === 0 ? `${name}.sharepoint.com` : null
+    found.sharePoint = unread(sharePoint) ? null : !missing(sharePoint) && `${name}.sharepoint.com`
   }
   found.cloudSync = (await sync)?.on ?? null
   return found
 }
+
+export const adminCenter = (sharePoint: string) => sharePoint.replace('.sharepoint.', '-admin.sharepoint.')
 
 export interface Found {
   asked: Asked
@@ -80,6 +84,8 @@ export interface Found {
   workloads?: Workloads
   /** Whether the sign-in name is offered a certificate. */
   certificateSignIn?: boolean | null
+  /** What its AD FS server shows, once the person asked for it. */
+  adfs?: Check[]
 }
 
 export const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
