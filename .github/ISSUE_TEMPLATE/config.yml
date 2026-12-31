@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Problem with Maester Pro itself
+    url: https://github.com/jozralabs/maester-pro/issues
+    about: Runs, backups, sign-in and anything else outside an extension.
+  - name: Maester Pro docs
+    url: https://maester.pro/docs
+    about: How to install and use Maester Pro.
+  - name: Security problem
+    url: https://github.com/jozralabs/maester-extensions/security/advisories/new
+    about: Report it privately.
