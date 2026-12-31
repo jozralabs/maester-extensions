@@ -45,7 +45,8 @@ Microsoft Graph, look up tenants and DNS, keep its own database and save files.
 ## How an extension reaches people
 
 Maester reviews every change. An extension that comes with Maester Pro ships as a fixed, reviewed version, so a change merged here
-arrives with a later Maester Pro release. Maester Pro shows the version and its SHA-256 under **Details**.
+arrives with a later Maester Pro release. Every extension is also built from its source here and signed for the Maester Store, first for
+our own Dev builds and then for everyone. Maester Pro shows the version and its SHA-256 under **Details**.
 
 ## Help
 

@@ -1,17 +1,16 @@
-# Builds every extension from its source, makes the catalogue, signs it in the protected store-prod environment, and publishes
-# it to Cloudflare Pages at store.maester.cloud, like packs.maester.cloud. Only what this workflow built from main is ever signed.
+# Builds every extension from its source and makes the catalogue, then signs and publishes the same files to two stores on Cloudflare
+# Pages: store.maester.uk, which only Dev builds of Maester Pro read, and store.maester.cloud, which customers use. Each store has
+# its own signing key in its own environment. Only what this workflow built from main is ever signed.
 name: Publish the Maester Store
 
 on:
-  # Started by hand until the store opens. Then add a push to main, and a monthly schedule: the catalogue expires after 90 days.
+  # A merge publishes to Dev. Customers get it when a maintainer starts this workflow by hand and approves the Prod job.
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
-
-concurrency:
-  group: publish
-  cancel-in-progress: false
 
 jobs:
   build:
@@ -32,18 +31,18 @@ jobs:
           path: site/
           if-no-files-found: error
 
-  sign:
+  dev:
     needs: build
     runs-on: ubuntu-latest
-    # Holds STORE_SIGNING_KEY; a maintainer approves each run, on main only.
-    environment: store-prod
+    # From main only, without an approval: the change was approved in its pull request.
+    environment: store-dev
+    concurrency:
+      group: dev
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: |
-            scripts
-            store-public-key.pem
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
@@ -51,10 +50,39 @@ jobs:
         with:
           name: unsigned
           path: site/
-      - run: node scripts/sign-catalogue.mjs
+      - run: node scripts/sign-catalogue.mjs store-public-key-dev.pem
         env:
           STORE_SIGNING_KEY: ${{ secrets.STORE_SIGNING_KEY }}
-      # The token has only Cloudflare Pages: Edit, and lives in store-prod with the signing key.
+      # The token has only Cloudflare Pages: Edit, and lives in the environment with the signing key.
+      - run: npx --yes wrangler@4 pages deploy site --project-name maester-store-dev --branch main
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+
+  prod:
+    needs: dev
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    # A maintainer approves each run, on main only.
+    environment: store-prod
+    concurrency:
+      group: prod
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned
+          path: site/
+      - run: node scripts/sign-catalogue.mjs store-public-key.pem
+        env:
+          STORE_SIGNING_KEY: ${{ secrets.STORE_SIGNING_KEY }}
+      # The token has only Cloudflare Pages: Edit, and lives in the environment with the signing key.
       - run: npx --yes wrangler@4 pages deploy site --project-name maester-store --branch main
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
