@@ -1,0 +1,13 @@
+{
+  "name": "maester-extensions",
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/*", "extensions/*"],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "catalogue": "node scripts/build-catalogue.mjs"
+  },
+  "engines": { "node": ">=22" }
+}

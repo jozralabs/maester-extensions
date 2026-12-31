@@ -1,0 +1,25 @@
+{
+  "name": "tenant-lookup",
+  "title": "Tenant lookup",
+  "description": "Find a Microsoft tenant from a domain, a sign-in name, a tenant ID or an Azure subscription ID, with how each domain signs in and its mail and DNSSEC checks.",
+  "author": "maester",
+  "version": "1.0.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "categories": ["Tools", "Identity"],
+  "permissions": ["lookup", "dns", "tenants", "saveFile"],
+  "graph": { "scopes": ["Domain.Read.All"] },
+  "commands": [
+    { "name": "lookup", "title": "Tenant lookup", "description": "Everything public about a tenant and its domains, without a sign-in", "opens": ["page"] }
+  ],
+  "scripts": {
+    "build": "maester build",
+    "dev": "maester dev",
+    "lint": "maester lint",
+    "test": "node --test --experimental-strip-types --disable-warning=ExperimentalWarning \"test/*.test.ts\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": { "@maester/api": "^0.1.0", "react": "^19.2.7", "react-dom": "^19.2.7" },
+  "devDependencies": { "@types/node": "^22.19.0", "@types/react": "^19.2.14", "@types/react-dom": "^19.2.3", "typescript": "^5.9.3" }
+}

@@ -1,0 +1,61 @@
+# Builds every extension from its source, makes the catalogue, signs it in the protected store-prod environment, and publishes
+# it to Cloudflare Pages at apps.maester.cloud, like packs.maester.cloud. Only what this workflow built from main is ever signed.
+name: Publish the Maester Store
+
+on:
+  # Started by hand until the store opens. Then add a push to main, and a monthly schedule: the catalogue expires after 90 days.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build
+      - run: node scripts/build-catalogue.mjs
+      - uses: actions/upload-artifact@v5
+        with:
+          name: unsigned
+          path: site/
+          if-no-files-found: error
+
+  sign:
+    needs: build
+    runs-on: ubuntu-latest
+    # Holds STORE_SIGNING_KEY; a maintainer approves each run, on main only.
+    environment: store-prod
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            store-public-key.pem
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v5
+        with:
+          name: unsigned
+          path: site/
+      - run: node scripts/sign-catalogue.mjs
+        env:
+          STORE_SIGNING_KEY: ${{ secrets.STORE_SIGNING_KEY }}
+      # The token has only Cloudflare Pages: Edit, and lives in store-prod with the signing key.
+      - run: npx --yes wrangler@4 pages deploy site --project-name maester-apps --branch main
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}

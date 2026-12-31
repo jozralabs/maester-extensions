@@ -1,0 +1,30 @@
+{
+  "name": "@maester/api",
+  "version": "0.1.0",
+  "description": "Build Maester Pro extensions: the API, React hooks and the maester build tool.",
+  "license": "MIT",
+  "type": "module",
+  "bin": { "maester": "./bin/maester.mjs" },
+  "exports": {
+    ".": { "types": "./index.d.ts", "default": "./index.js" },
+    "./react": { "types": "./react.d.ts", "default": "./react.js" }
+  },
+  "files": ["index.js", "index.d.ts", "react.js", "react.d.ts", "bin", "README.md"],
+  "dependencies": {
+    "esbuild": "0.28.2"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": { "optional": true },
+    "react-dom": { "optional": true }
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7"
+  }
+}
