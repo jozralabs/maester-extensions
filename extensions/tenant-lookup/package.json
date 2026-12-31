@@ -3,12 +3,12 @@
   "title": "Tenant lookup",
   "description": "Find a Microsoft tenant from a domain, a sign-in name, a tenant ID or an Azure subscription ID, with how each domain signs in and its mail and DNSSEC checks.",
   "author": "maester",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "license": "MIT",
   "private": true,
   "type": "module",
   "categories": ["Tools", "Identity"],
-  "permissions": ["lookup", "dns", "tenants", "saveFile"],
+  "permissions": ["lookup", "dns", "tenants", "saveFile", "send"],
   "graph": { "scopes": ["Domain.Read.All"] },
   "commands": [
     { "name": "lookup", "title": "Tenant lookup", "description": "Everything public about a tenant and its domains, without a sign-in", "opens": ["page"] }

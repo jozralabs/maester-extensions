@@ -4,8 +4,8 @@ import * as mail from './mail.ts'
 import { unknown, type Check } from './mail.ts'
 import { dnsService, mailService, servicesInTxt } from './services.ts'
 
-// What a domain's public DNS says about its mail, its DNSSEC and the services it uses. The organization's own servers are never
-// contacted: every answer comes from public DNS.
+// What a domain's public DNS says about its mail, its DNSSEC and the services it uses. The organization's own servers aren't
+// contacted here: every answer comes from public DNS.
 
 /** Where the well-known mail services keep their keys. DNS can't list the names a domain uses. */
 const SELECTORS = ['selector1', 'selector2', 'google', 'default', 'dkim', 'mail', 'k1', 'k2', 'k3', 's1', 's2', 'mimecast20190104', 'proofpoint', 'zoho', 'fm1', 'protonmail']
@@ -15,6 +15,8 @@ const MOST_SPF_READS = 24
 const MOST_PARENTS = 5
 const MICROSOFT_NAMES = ['autodiscover', 'enterpriseregistration', 'enterpriseenrollment', 'lyncdiscover', 'sip', 'msoid']
 const MICROSOFT_HOST = /(^|\.)(outlook\.com|office365\.(com|us)|onmicrosoft\.com|microsoftonline(-p)?\.(com|net|us)|windows\.net)$/
+/** The commercial cloud and GCC, China, then GCC High and DoD. */
+const TEAMS_HOST = /\.(lync\.com|lync\.cn|skypeforbusiness\.us)$/
 const TENANT_NAME = /(?:^|\.)([a-z0-9]{1,27})\.(?:onmicrosoft\.(?:com|us)|[a-z]-v1\.dkim\.mail\.microsoft)$/
 
 export interface DomainReport {
@@ -28,6 +30,14 @@ export interface DomainReport {
   dnsHost: string | null
   /** Services whose proof of ownership is in its TXT records. */
   services: string[]
+  /** The records that point to Teams, each as a line. null: DNS didn't say. */
+  teams: string[] | null
+  /** The records that point Windows to Intune by a person's email address. null: DNS didn't say. */
+  intune: string[] | null
+  /** The logo for mail apps; null when it has none. */
+  bimi: mail.BrandLogo | null
+  /** What DNS gave no answer about, so its absence above says nothing. */
+  unanswered: ('mail' | 'dnsHost' | 'services' | 'bimi')[]
   checks: Check[]
   /** Names that may be the tenant's .onmicrosoft.com one, as its records give them away. */
   tenantNames: string[]
@@ -153,10 +163,20 @@ function nameServers(answer: DnsAnswer): Check {
   return { ...base, status: 'good', summary: `${hosts.length} name servers${names.length > 0 ? ` at ${names.join(' and ')}` : ''}.` }
 }
 
+interface Pointer {
+  name: string
+  target: string
+  answered: boolean
+}
+
+const TEAMS = 'Teams and Skype for Business'
+const INTUNE = 'Intune enrollment'
+const NAMES_OF: Record<string, string[]> = { [TEAMS]: ['lyncdiscover', 'sip'], [INTUNE]: ['enterpriseenrollment'] }
+
 function useOf(target: string): string | null {
   if (target.startsWith('enterpriseregistration.')) return 'device registration'
-  if (target.startsWith('enterpriseenrollment') || target.endsWith('.manage.microsoft.com')) return 'Intune enrollment'
-  if (target.endsWith('.lync.com')) return 'Teams and Skype for Business'
+  if (target.startsWith('enterpriseenrollment') || target.endsWith('.manage.microsoft.com')) return INTUNE
+  if (TEAMS_HOST.test(target)) return TEAMS
   if (!MICROSOFT_HOST.test(target)) return null
   return target.startsWith('autodiscover') ? 'Outlook setup' : 'sign-in'
 }
@@ -175,6 +195,12 @@ function microsoft(domain: string, texts: string[], pointers: { name: string; ta
     records.push(`${name} CNAME ${target}`)
   }
   return { id: 'microsoft', title: 'Microsoft 365 records', status: 'info', summary: uses.size === 0 ? 'None found.' : `Found records for: ${[...uses].join(', ')}.`, records }
+}
+
+/** The CNAME records for one use, as lines; null when there is none and DNS didn't answer for one. */
+function pointing(pointers: Pointer[], use: string): string[] | null {
+  const found = pointers.filter(({ target }) => useOf(target) === use).map(({ name, target }) => `${name} CNAME ${target}`)
+  return found.length === 0 && pointers.some(({ name, answered }) => !answered && NAMES_OF[use]!.some((label) => name.startsWith(`${label}.`))) ? null : found
 }
 
 /** The mail servers, the one senders try first at the start: DNS gives them in any order. */
@@ -225,7 +251,12 @@ export async function reportOn(domain: string): Promise<DomainReport> {
     ask(`mta-sts.${domain}`, 'A'),
     ask(`_smtp._tls.${domain}`, 'TXT'),
     ask(`default._bimi.${domain}`, 'TXT'),
-    Promise.all(MICROSOFT_NAMES.map(async (name) => ({ name: `${name}.${domain}`, target: values(await ask(`${name}.${domain}`, 'CNAME'))[0] ?? '' }))),
+    Promise.all(
+      MICROSOFT_NAMES.map(async (name): Promise<Pointer> => {
+        const answer = await ask(`${name}.${domain}`, 'CNAME')
+        return { name: `${name}.${domain}`, target: values(answer)[0] ?? '', answered: !unread(answer) }
+      }),
+    ),
     // A name with a hyphen gets a longer address that can't be worked out from the domain.
     domain.includes('-') ? null : ask(`${domain.replaceAll('.', '-')}.mail.protection.outlook.com`, 'A'),
   ])
@@ -241,6 +272,17 @@ export async function reportOn(domain: string): Promise<DomainReport> {
     exchangeOnline,
     dnsHost: servers.map(dnsService).find(Boolean) ?? servers[0] ?? null,
     services: servicesInTxt(texts),
+    teams: pointing(pointers, TEAMS),
+    intune: pointing(pointers, INTUNE),
+    bimi: mail.brandLogo(bimi),
+    unanswered: (
+      [
+        ['mail', found.mx],
+        ['dnsHost', found.ns],
+        ['services', found.txt],
+        ['bimi', bimi],
+      ] as const
+    ).flatMap(([what, answer]) => (unread(answer) ? [what] : [])),
     checks: [
       mail.mx(found.mx, hosts, provider, exchangeOnline),
       found.spf,

@@ -9,9 +9,11 @@ Thank you for helping. Small pull requests are the easiest to review: one check,
 - **A new check, or better advice.** Checks are in [mail.ts](extensions/tenant-lookup/src/mail.ts) and [domain.ts](extensions/tenant-lookup/src/domain.ts). Say in a sentence what was
   found, and in another what to do about it. Add a test for each answer it can give.
 - **A wrong result.** Open an issue with the domain and what you expected. Leave out anything that isn't public.
+- **A logo.** Put the SVG in [logos](extensions/tenant-lookup/src/logos), add it to [logos.ts](extensions/tenant-lookup/src/logos.ts) under the service's
+  name, and say in the [README](extensions/tenant-lookup/src/logos/README.md) there where it is from. Use a drawing whose license allows it.
 
-Every answer comes from Microsoft's public endpoints or public DNS. An extension never contacts the organization's own servers, and
-never says whether a person's account exists.
+Answers come from Microsoft's public endpoints or public DNS. Anything on the organization's own servers, such as AD FS or its BIMI logo, is
+read only after the person selects a button for it. Ask only for public pages, never try a sign-in, and never say whether a person's account exists.
 
 ## Make a new extension
 

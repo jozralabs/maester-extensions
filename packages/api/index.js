@@ -55,12 +55,14 @@ export const lookup = Object.freeze({
 /** Public DNS records, with DNSSEC checked (permission "dns"). Up to 60 questions at once, answered in the same order. */
 export const dns = Object.freeze({ query: (questions) => host().dns.query(questions) })
 
-/** What Maester Pro opens for the person (permission "tenants"). */
+/** What Maester Pro opens for the person. A tenant needs the permission "tenants"; a link needs none. */
 export const app = Object.freeze({
   /** Add tenant, filled in with a domain or tenant ID. The person finishes it. */
   addTenant: (domainOrTenantId) => host().app.addTenant(domainOrTenantId),
   /** The page of a tenant from tenants(). */
   openTenant: (id) => host().app.openTenant(id),
+  /** An https link in the person's browser, when they select it. Resolves to whether it was opened. */
+  openLink: (url) => host().app.openLink(url),
 })
 export const onTheme = (listener) => host().onTheme(listener)
 
